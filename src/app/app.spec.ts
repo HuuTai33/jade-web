@@ -3,21 +3,184 @@ import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it('should render title', async () => {
+  it('displays the ten photographs without visible navigation controls or extra text', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, jade-web');
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelectorAll('.photograph').length).toBe(10);
+    expect(page.querySelector('nav')).toBeNull();
+    expect(page.querySelector('.gallery-intro')).toBeNull();
+    expect(page.querySelector('.gallery-footer')).toBeNull();
+    expect(page.querySelector('.play-toggle')).toBeNull();
+    expect(page.querySelector('.arrow')).toBeNull();
+    expect(page.querySelector('.photograph')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('navigates with the keyboard, including wrapping', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[9]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[0]);
+
+    const app = fixture.componentInstance as unknown as { target: () => number };
+    page.querySelector<HTMLElement>('.gallery-stage')!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 40 }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(app.target()).toBe(1);
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[1]);
+  });
+
+  it('selects a photograph and supports swiping', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const photos = page.querySelectorAll<HTMLButtonElement>('.photograph');
+    const stage = page.querySelector('.gallery-stage')!;
+    stage.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 200 }));
+    stage.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX: 100 }));
+    fixture.detectChanges();
+    expect(photos[1].getAttribute('aria-pressed')).toBe('true');
+    await new Promise(resolve => window.setTimeout(resolve, 0));
+    photos[2].click();
+    fixture.detectChanges();
+    expect(photos[2].getAttribute('aria-pressed')).toBe('true');
+    expect(photos[2].classList.contains('is-zoom')).toBe(true);
+    page.querySelector<HTMLButtonElement>('.photo-backdrop')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.photo-backdrop')).toBeNull();
+  });
+
+  it('smoothly moves with either wheel axis and wraps at both ends', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const stage = page.querySelector<HTMLElement>('.gallery-stage')!;
+    const app = fixture.componentInstance as unknown as { position: () => number; target: () => number };
+
+    vi.useFakeTimers();
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 80 }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[1]);
+    expect(app.position()).toBe(0);
+    expect(app.target()).toBeCloseTo(0.8);
+
+    vi.advanceTimersByTime(16);
+    fixture.detectChanges();
+    expect(app.position()).toBeGreaterThan(0);
+    expect(app.position()).toBeLessThan(0.8);
+
+    vi.advanceTimersByTime(124);
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX: -80 }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[0]);
+
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -80 }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[9]);
+    fixture.destroy();
+  });
+
+  it('opens a photograph, closes it with Escape, and ignores wheel navigation while open', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const photos = page.querySelectorAll<HTMLButtonElement>('.photograph');
+    const stage = page.querySelector<HTMLElement>('.gallery-stage')!;
+
+    photos[3].click();
+    fixture.detectChanges();
+    expect(photos[3].classList.contains('is-zoom')).toBe(true);
+    expect(page.querySelector('.photo-backdrop')).not.toBeNull();
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
+    fixture.detectChanges();
+    expect(photos[3].classList.contains('is-zoom')).toBe(true);
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(photos[3]);
+
+    photos[3].click();
+    fixture.detectChanges();
+    expect(page.querySelector('.photo-backdrop')).toBeNull();
+    photos[3].click();
+    fixture.detectChanges();
+    expect(page.querySelector('.photo-backdrop')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(page.querySelector('.photo-backdrop')).toBeNull();
+    expect(photos[3].classList.contains('is-zoom')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('does not auto-advance', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(10000);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[0]);
+    fixture.destroy();
+  });
+
+  it('accumulates small wheel movements and ignores browser zoom gestures', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const stage = page.querySelector<HTMLElement>('.gallery-stage')!;
+
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 25 }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[0]);
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 30 }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[1]);
+
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100, ctrlKey: true }));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[1]);
+    fixture.destroy();
+  });
+
+  it('settles wheel movement to the nearest photograph after input stops', async () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const stage = page.querySelector<HTMLElement>('.gallery-stage')!;
+    const app = fixture.componentInstance as unknown as { target: () => number };
+
+    stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 62 }));
+    expect(app.target()).toBeCloseTo(0.62);
+    vi.advanceTimersByTime(140);
+    fixture.detectChanges();
+    expect(app.target()).toBe(1);
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(page.querySelectorAll('.photograph')[1]);
+    fixture.destroy();
+  });
+
+  it('updates the gallery position immediately when reduced motion is requested', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const app = fixture.componentInstance as unknown as { position: () => number };
+
+    page.querySelector<HTMLElement>('.gallery-stage')!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 50 }));
+    fixture.detectChanges();
+    expect(app.position()).toBe(0.5);
+    fixture.destroy();
+    vi.unstubAllGlobals();
   });
 });
