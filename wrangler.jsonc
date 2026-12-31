@@ -3,7 +3,7 @@
   "name": "jade-web",
   "compatibility_date": "2026-10-30",
   "assets": {
-    "directory": "./dist/huutaitran/browser",
+    "directory": "./dist/jade-web/browser",
     "not_found_handling": "404-page"
   }
 }
