@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "jade-web",
-  "compatibility_date": "2026-10-30",
+  "compatibility_date": "2026-12-31",
   "assets": {
     "directory": "./dist/jade-web/browser",
     "not_found_handling": "404-page"
