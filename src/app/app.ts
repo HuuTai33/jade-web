@@ -29,6 +29,8 @@ export class App {
   protected readonly opened = signal(false);
   protected readonly zoomIndex = signal<number | null>(null);
   protected readonly openScale = signal(1);
+  protected readonly cursorVisible = signal(false);
+  protected readonly cursorTransform = signal('translate3d(-100px, -100px, 0)');
   private readonly target = signal(0);
   protected readonly activeIndex = computed(() => this.wrapIndex(Math.round(this.target())));
   private readonly destroyRef = inject(DestroyRef);
@@ -203,6 +205,21 @@ export class App {
     this.pointerStart = null;
     this.pointerVelocity = 0;
     this.dragged = false;
+  }
+
+  @HostListener('document:pointermove', ['$event'])
+  protected onCursorMove(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse') {
+      this.cursorVisible.set(false);
+      return;
+    }
+    this.cursorTransform.set(`translate3d(${event.clientX}px, ${event.clientY}px, 0)`);
+    this.cursorVisible.set(true);
+  }
+
+  @HostListener('document:mouseleave')
+  protected onCursorLeave(): void {
+    this.cursorVisible.set(false);
   }
 
   @HostListener('document:keydown', ['$event'])

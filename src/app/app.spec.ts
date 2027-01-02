@@ -96,6 +96,28 @@ describe('App', () => {
     fixture.destroy();
   });
 
+  it('shows the inverting cursor circle for a mouse only', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const cursor = page.querySelector<HTMLElement>('.cursor')!;
+    const move = (pointerType: string) => {
+      const event = new MouseEvent('pointermove', { bubbles: true, clientX: 120, clientY: 80 });
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      document.dispatchEvent(event);
+      fixture.detectChanges();
+    };
+
+    expect(cursor.classList.contains('is-visible')).toBe(false);
+    move('mouse');
+    expect(cursor.classList.contains('is-visible')).toBe(true);
+    expect(cursor.style.transform).toBe('translate3d(120px, 80px, 0)');
+    expect(page.querySelector('.gallery')!.classList.contains('has-cursor')).toBe(true);
+    move('touch');
+    expect(cursor.classList.contains('is-visible')).toBe(false);
+    fixture.destroy();
+  });
+
   it('smoothly moves with either wheel axis and wraps at both ends', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

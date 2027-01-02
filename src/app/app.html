@@ -1,4 +1,4 @@
-<main class="gallery" [class.is-open]="opened()" aria-label="Galerie photographique">
+<main class="gallery" [class.is-open]="opened()" [class.has-cursor]="cursorVisible()" aria-label="Galerie photographique">
   <div class="gallery-header">
     <span class="identity">JADE</span>
   </div>
@@ -33,4 +33,6 @@
       <button class="viewer-close" type="button" aria-label="Fermer la photographie" (click)="close()">×</button>
     }
   </div>
+
+  <div class="cursor" aria-hidden="true" [class.is-visible]="cursorVisible()" [style.transform]="cursorTransform()"></div>
 </main>
