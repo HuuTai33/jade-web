@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
+function pointerEvent(type: string, clientX: number, timeStamp: number): MouseEvent {
+  const event = new MouseEvent(type, { bubbles: true, clientX });
+  Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+  return event;
+}
+
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
@@ -61,6 +67,33 @@ describe('App', () => {
     page.querySelector<HTMLButtonElement>('.photo-backdrop')!.click();
     fixture.detectChanges();
     expect(page.querySelector('.photo-backdrop')).toBeNull();
+  });
+
+  it('updates the gallery target while the pointer is moving', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('.gallery-stage')!;
+    const app = fixture.componentInstance as unknown as { target: () => number };
+
+    stage.dispatchEvent(pointerEvent('pointerdown', 300, 1000));
+    stage.dispatchEvent(pointerEvent('pointermove', 200, 1020));
+
+    expect(app.target()).toBeGreaterThan(0);
+    fixture.destroy();
+  });
+
+  it('projects a quick drag into several photographs on release', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const stage = (fixture.nativeElement as HTMLElement).querySelector('.gallery-stage')!;
+    const app = fixture.componentInstance as unknown as { target: () => number };
+
+    stage.dispatchEvent(pointerEvent('pointerdown', 300, 2000));
+    stage.dispatchEvent(pointerEvent('pointermove', 100, 2020));
+    stage.dispatchEvent(pointerEvent('pointerup', 100, 2040));
+
+    expect(app.target()).toBe(6);
+    fixture.destroy();
   });
 
   it('smoothly moves with either wheel axis and wraps at both ends', async () => {

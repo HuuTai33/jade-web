@@ -3,7 +3,7 @@
     <span class="identity">JADE</span>
   </div>
 
-  <div class="gallery-stage" (wheel)="onWheel($event)" (pointerdown)="pointerDown($event)" (pointerup)="pointerUp($event)" (pointercancel)="pointerCancel()">
+  <div class="gallery-stage" (wheel)="onWheel($event)" (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)" (pointercancel)="pointerCancel()">
     @for (photo of photographs; track photo.src; let index = $index) {
       @let photoOffset = offset(index);
       @let photoDistance = distance(index);

@@ -39,8 +39,14 @@ export class App {
   private settleTimer: number | null = null;
   private closeTimer: number | null = null;
   private pointerStart: number | null = null;
+  private pointerStartTarget = 0;
+  private pointerLastX = 0;
+  private pointerLastTime = 0;
+  private pointerVelocity = 0;
   private dragged = false;
   private dragResetTimer: number | null = null;
+  private animationSmoothing = 0.3;
+  private animationLastTime: number | null = null;
 
   constructor() {
     if (this.isBrowser) {
@@ -69,7 +75,7 @@ export class App {
   protected move(direction: number): void {
     if (this.opened() || this.zoomIndex() !== null) return;
     this.target.set(Math.round(this.target()) + direction);
-    this.animateToTarget();
+    this.animateToTarget(0.3);
   }
 
   protected onWheel(event: WheelEvent): void {
@@ -86,7 +92,7 @@ export class App {
         : 1;
 
     this.target.update(position => position + delta * unit / 100);
-    this.animateToTarget();
+    this.animateToTarget(0.3);
     this.scheduleSettle();
   }
 
@@ -140,25 +146,62 @@ export class App {
   protected pointerDown(event: PointerEvent): void {
     if (this.opened() || this.zoomIndex() !== null || event.button > 0) return;
     this.pointerStart = event.clientX;
+    this.pointerStartTarget = this.target();
+    this.pointerLastX = event.clientX;
+    this.pointerLastTime = event.timeStamp;
+    this.pointerVelocity = 0;
     this.dragged = false;
+    if (this.settleTimer !== null) {
+      window.clearTimeout(this.settleTimer);
+      this.settleTimer = null;
+    }
+  }
+
+  protected pointerMove(event: PointerEvent): void {
+    if (this.pointerStart === null) return;
+    const distance = event.clientX - this.pointerStart;
+    const elapsed = event.timeStamp - this.pointerLastTime;
+    if (elapsed > 0) {
+      if (elapsed > 80) this.pointerVelocity = 0;
+      const speed = -(event.clientX - this.pointerLastX) / this.stepPx() * 1.25 / elapsed;
+      this.pointerVelocity = this.pointerVelocity === 0 ? speed : this.pointerVelocity * 0.65 + speed * 0.35;
+    }
+    this.pointerLastX = event.clientX;
+    this.pointerLastTime = event.timeStamp;
+
+    if (Math.abs(distance) <= 8) return;
+    this.dragged = true;
+    this.target.set(this.pointerStartTarget - distance / this.stepPx() * 1.25);
+    this.animateToTarget(0.5);
   }
 
   protected pointerUp(event: PointerEvent): void {
     if (this.pointerStart === null) return;
     const distance = event.clientX - this.pointerStart;
     this.pointerStart = null;
-    if (Math.abs(distance) > 40) {
+    const moved = this.dragged || Math.abs(distance) > 40;
+    if (moved) {
       this.dragged = true;
-      this.move(distance < 0 ? 1 : -1);
+      const recentVelocity = event.timeStamp - this.pointerLastTime <= 80 ? this.pointerVelocity : 0;
+      const projectedDelta = Math.max(-5, Math.min(5, recentVelocity * 180));
+      let destination = Math.round(this.target() + projectedDelta);
+      const startIndex = Math.round(this.pointerStartTarget);
+      if (Math.abs(distance) > 40 && destination === startIndex) {
+        destination = startIndex + (distance < 0 ? 1 : -1);
+      }
+      this.target.set(destination);
+      this.animateToTarget(0.16);
       if (this.isBrowser) {
         if (this.dragResetTimer !== null) window.clearTimeout(this.dragResetTimer);
         this.dragResetTimer = window.setTimeout(() => this.dragged = false, 0);
       }
     }
+    this.pointerVelocity = 0;
   }
 
   protected pointerCancel(): void {
     this.pointerStart = null;
+    this.pointerVelocity = 0;
     this.dragged = false;
   }
 
@@ -189,19 +232,21 @@ export class App {
       this.settleTimer = null;
       if (this.opened()) return;
       this.target.set(Math.round(this.target()));
-      this.animateToTarget();
+      this.animateToTarget(0.3);
     }, 140);
   }
 
-  private animateToTarget(): void {
+  private animateToTarget(smoothing: number): void {
     if (this.opened()) return;
+    this.animationSmoothing = smoothing;
     if (!this.isBrowser || this.reducedMotion || typeof window.requestAnimationFrame !== 'function') {
       this.position.set(this.target());
+      this.animationLastTime = null;
       return;
     }
     if (this.animationFrame !== null) return;
 
-    const animate = () => {
+    const animate = (time: number) => {
       this.animationFrame = null;
       if (this.opened()) return;
       const current = this.position();
@@ -209,9 +254,13 @@ export class App {
       const difference = destination - current;
       if (Math.abs(difference) < 0.002) {
         this.position.set(destination);
+        this.animationLastTime = null;
         return;
       }
-      this.position.set(current + difference * 0.3);
+      const elapsed = this.animationLastTime === null ? 16.67 : Math.min(64, time - this.animationLastTime);
+      const smoothing = 1 - Math.pow(1 - this.animationSmoothing, elapsed / 16.67);
+      this.animationLastTime = time;
+      this.position.set(current + difference * smoothing);
       this.animationFrame = window.requestAnimationFrame(animate);
     };
 
@@ -222,6 +271,13 @@ export class App {
     if (!this.isBrowser || this.animationFrame === null) return;
     window.cancelAnimationFrame(this.animationFrame);
     this.animationFrame = null;
+    this.animationLastTime = null;
+  }
+
+  private stepPx(): number {
+    const width = document.querySelector<HTMLElement>('.photograph')?.offsetWidth ?? 0;
+    if (width <= 0) return 200;
+    return width * (window.innerWidth <= 700 ? 0.85 : 0.75);
   }
 
   private calculateOpenScale(): number {
