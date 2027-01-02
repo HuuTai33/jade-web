@@ -74,6 +74,10 @@ export class App {
     return Math.abs(this.offset(index));
   }
 
+  protected trajectory(index: number): number {
+    return Math.sin(this.offset(index) * Math.PI / 4);
+  }
+
   protected move(direction: number): void {
     if (this.opened() || this.zoomIndex() !== null) return;
     this.target.set(Math.round(this.target()) + direction);
@@ -294,7 +298,7 @@ export class App {
   private stepPx(): number {
     const width = document.querySelector<HTMLElement>('.photograph')?.offsetWidth ?? 0;
     if (width <= 0) return 200;
-    return width * (window.innerWidth <= 700 ? 0.85 : 0.75);
+    return Math.max(width * (window.innerWidth <= 700 ? 0.85 : 0.75), (window.innerWidth + width * 1.3) / 10);
   }
 
   private calculateOpenScale(): number {
@@ -302,10 +306,10 @@ export class App {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const cardWidth = height <= 420
-      ? Math.min(200, Math.max(110, height * 0.46))
+      ? Math.min(155, Math.max(90, height * 0.35))
       : width <= 700
-        ? Math.min(300, Math.max(150, Math.min(width * 0.52, height * 0.42)))
-        : Math.min(420, Math.max(150, Math.min(width * 0.22, height * 0.42)));
+        ? Math.min(190, Math.max(105, Math.min(width * 0.32, height * 0.33)))
+        : Math.min(250, Math.max(110, Math.min(width * 0.12, height * 0.33)));
     return Math.min(1.75, width * 0.9 / cardWidth, height * 0.82 / (cardWidth * 1.3));
   }
 

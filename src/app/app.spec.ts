@@ -30,6 +30,36 @@ describe('App', () => {
     expect(page.querySelector('.photograph')?.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('moves photographs along a continuous wave spanning several cards', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const photos = page.querySelectorAll<HTMLElement>('.photograph');
+    const trajectory = (index: number) => Number(photos[index].style.getPropertyValue('--trajectory'));
+
+    expect(trajectory(0)).toBeCloseTo(0);
+    expect(trajectory(1)).toBeCloseTo(Math.SQRT1_2);
+    expect(trajectory(2)).toBeCloseTo(1);
+    expect(trajectory(9)).toBeCloseTo(-Math.SQRT1_2);
+    expect(photos[4].classList.contains('is-hidden')).toBe(false);
+    expect(photos[5].classList.contains('is-hidden')).toBe(false);
+    expect(photos[4].style.opacity).toBe('');
+    expect(photos[0].tabIndex).toBe(0);
+    expect(photos[5].tabIndex).toBe(-1);
+
+    page.querySelector<HTMLElement>('.gallery-stage')!.dispatchEvent(
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 50 })
+    );
+    fixture.detectChanges();
+    expect(trajectory(0)).toBeCloseTo(-Math.sin(Math.PI / 8));
+    expect(trajectory(1)).toBeCloseTo(Math.sin(Math.PI / 8));
+    expect(trajectory(2)).toBeCloseTo(Math.sin(3 * Math.PI / 8));
+
+    fixture.destroy();
+    vi.unstubAllGlobals();
+  });
+
   it('navigates with the keyboard, including wrapping', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
