@@ -11,14 +11,13 @@
         class="photograph"
         type="button"
         [class.is-active]="activeIndex() === index"
-        [class.is-hidden]="opened() && zoomIndex() !== index"
         [class.is-zoom]="zoomIndex() === index"
         [style.--offset]="photoOffset"
         [style.--trajectory]="trajectory(index)"
         [style.--open-scale]="opened() && zoomIndex() === index ? openScale() : null"
         [style.z-index]="100 - photoDistance"
-        [attr.tabindex]="(opened() ? zoomIndex() === index : activeIndex() === index) ? 0 : -1"
-        [attr.aria-hidden]="opened() && zoomIndex() !== index ? 'true' : null"
+        [attr.tabindex]="(zoomIndex() !== null ? zoomIndex() === index : activeIndex() === index) ? 0 : -1"
+        [attr.aria-hidden]="zoomIndex() !== null && zoomIndex() !== index ? 'true' : null"
         [attr.aria-label]="opened() && zoomIndex() === index ? 'Fermer la photographie ' + (index + 1) + ' : ' + photo.alt : 'Agrandir la photographie ' + (index + 1) + ' : ' + photo.alt"
         [attr.aria-pressed]="activeIndex() === index"
         (click)="select(index)">
@@ -27,8 +26,8 @@
       </button>
     }
 
+    <button class="photo-backdrop" type="button" tabindex="-1" [attr.aria-hidden]="opened() ? null : 'true'" aria-label="Fermer la photographie agrandie" (click)="close()"></button>
     @if (opened()) {
-      <button class="photo-backdrop" type="button" aria-label="Fermer la photographie agrandie" (click)="close()"></button>
       <button class="viewer-close" type="button" aria-label="Fermer la photographie" (click)="close()">×</button>
     }
   </div>

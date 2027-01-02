@@ -92,11 +92,10 @@ describe('App', () => {
     await new Promise(resolve => window.setTimeout(resolve, 0));
     photos[2].click();
     fixture.detectChanges();
-    expect(photos[2].getAttribute('aria-pressed')).toBe('true');
     expect(photos[2].classList.contains('is-zoom')).toBe(true);
     page.querySelector<HTMLButtonElement>('.photo-backdrop')!.click();
     fixture.detectChanges();
-    expect(page.querySelector('.photo-backdrop')).toBeNull();
+    expect(page.querySelector('.gallery')!.classList.contains('is-open')).toBe(false);
   });
 
   it('updates the gallery target while the pointer is moving', async () => {
@@ -188,23 +187,50 @@ describe('App', () => {
     photos[3].click();
     fixture.detectChanges();
     expect(photos[3].classList.contains('is-zoom')).toBe(true);
-    expect(page.querySelector('.photo-backdrop')).not.toBeNull();
+    expect(page.querySelector('.photo-backdrop')!.getAttribute('aria-hidden')).toBeNull();
+    expect(photos[0].getAttribute('aria-hidden')).toBe('true');
+    expect(photos[0].classList.contains('is-hidden')).toBe(false);
     stage.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
     fixture.detectChanges();
     expect(photos[3].classList.contains('is-zoom')).toBe(true);
-    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(photos[3]);
+    expect(page.querySelectorAll('.photograph[aria-pressed="true"]')[0]).toBe(photos[0]);
 
     photos[3].click();
     fixture.detectChanges();
-    expect(page.querySelector('.photo-backdrop')).toBeNull();
+    expect(page.querySelector('.photo-backdrop')!.getAttribute('aria-hidden')).toBe('true');
     photos[3].click();
     fixture.detectChanges();
-    expect(page.querySelector('.photo-backdrop')).not.toBeNull();
+    expect(page.querySelector('.photo-backdrop')!.getAttribute('aria-hidden')).toBeNull();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-    expect(page.querySelector('.photo-backdrop')).toBeNull();
+    expect(page.querySelector('.photo-backdrop')!.getAttribute('aria-hidden')).toBe('true');
     expect(photos[3].classList.contains('is-zoom')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('returns the enlarged photo to its original place without moving the gallery', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const photos = page.querySelectorAll<HTMLButtonElement>('.photograph');
+    const app = fixture.componentInstance as unknown as { position: () => number };
+
+    photos[3].click();
+    fixture.detectChanges();
+    expect(app.position()).toBe(0);
+    expect(photos[3].style.getPropertyValue('--open-scale')).not.toBe('');
+    page.querySelector<HTMLButtonElement>('.photo-backdrop')!.click();
+    fixture.detectChanges();
+    expect(app.position()).toBe(0);
+    expect(photos[3].classList.contains('is-zoom')).toBe(true);
+
+    vi.advanceTimersByTime(550);
+    fixture.detectChanges();
+    expect(photos[3].classList.contains('is-zoom')).toBe(false);
+    vi.advanceTimersByTime(1000);
+    expect(app.position()).toBe(0);
     fixture.destroy();
   });
 

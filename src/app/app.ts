@@ -124,23 +124,22 @@ export class App {
     }
     this.cancelAnimation();
 
-    const selectedPosition = Math.round(this.position() + this.offset(index));
-    this.target.set(selectedPosition);
+    this.target.set(this.position());
     this.zoomIndex.set(index);
-    this.openScale.set(this.calculateOpenScale());
+    this.openScale.set(this.calculateOpenScale(index));
     this.opened.set(true);
+    if (this.isBrowser) document.querySelectorAll<HTMLElement>('.photograph')[index]?.focus();
   }
 
   protected close(): void {
     if (!this.opened()) return;
     const selectedIndex = this.zoomIndex();
-    this.position.set(this.target());
     this.opened.set(false);
     if (this.isBrowser && selectedIndex !== null) {
       this.closeTimer = window.setTimeout(() => {
         this.zoomIndex.set(null);
         this.closeTimer = null;
-      }, 480);
+      }, this.reducedMotion ? 0 : 550);
     } else {
       this.zoomIndex.set(null);
     }
@@ -301,7 +300,7 @@ export class App {
     return Math.max(width * (window.innerWidth <= 700 ? 0.85 : 0.75), (window.innerWidth + width * 1.3) / 10);
   }
 
-  private calculateOpenScale(): number {
+  private calculateOpenScale(index: number): number {
     if (!this.isBrowser) return 1;
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -310,7 +309,10 @@ export class App {
       : width <= 700
         ? Math.min(190, Math.max(105, Math.min(width * 0.32, height * 0.33)))
         : Math.min(250, Math.max(110, Math.min(width * 0.12, height * 0.33)));
-    return Math.min(1.75, width * 0.9 / cardWidth, height * 0.82 / (cardWidth * 1.3));
+    const card = document.querySelectorAll<HTMLElement>('.photograph')[index];
+    const actualWidth = card?.offsetWidth || cardWidth;
+    const actualHeight = card?.offsetHeight || cardWidth * 1.4;
+    return Math.min(2.5, width * 0.9 / actualWidth, height * 0.82 / actualHeight);
   }
 
   private wrapIndex(index: number): number {
