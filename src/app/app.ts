@@ -29,6 +29,7 @@ export class App {
   protected readonly opened = signal(false);
   protected readonly zoomIndex = signal<number | null>(null);
   protected readonly openScale = signal(1);
+  protected readonly openX = signal(0);
   protected readonly cursorVisible = signal(false);
   protected readonly cursorTransform = signal('translate3d(-100px, -100px, 0)');
   private readonly target = signal(0);
@@ -126,7 +127,9 @@ export class App {
 
     this.target.set(this.position());
     this.zoomIndex.set(index);
-    this.openScale.set(this.calculateOpenScale(index));
+    const { scale, x } = this.calculateOpenTransform(index);
+    this.openScale.set(scale);
+    this.openX.set(x);
     this.opened.set(true);
     if (this.isBrowser) document.querySelectorAll<HTMLElement>('.photograph')[index]?.focus();
   }
@@ -139,7 +142,7 @@ export class App {
       this.closeTimer = window.setTimeout(() => {
         this.zoomIndex.set(null);
         this.closeTimer = null;
-      }, this.reducedMotion ? 0 : 550);
+      }, this.reducedMotion ? 0 : 700);
     } else {
       this.zoomIndex.set(null);
     }
@@ -300,19 +303,25 @@ export class App {
     return Math.max(width * (window.innerWidth <= 700 ? 0.85 : 0.75), (window.innerWidth + width * 1.3) / 10);
   }
 
-  private calculateOpenScale(index: number): number {
-    if (!this.isBrowser) return 1;
+  private calculateOpenTransform(index: number): { scale: number; x: number } {
+    if (!this.isBrowser) return { scale: 1, x: 0 };
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const cardWidth = height <= 420
+    const cardWidth = this.cardWidthForViewport(width, height);
+    const card = document.querySelectorAll<HTMLElement>('.photograph')[index];
+    const photoWidth = card?.offsetWidth || cardWidth;
+    const photoHeight = card?.offsetHeight || cardWidth * 1.25;
+    const scale = Math.min(2.5, width * 0.9 / photoWidth, height * 0.82 / photoHeight);
+    const x = width <= 700 ? 0 : width * 0.45 - photoWidth * scale / 2;
+    return { scale, x };
+  }
+
+  private cardWidthForViewport(width: number, height: number): number {
+    return height <= 420
       ? Math.min(155, Math.max(90, height * 0.35))
       : width <= 700
         ? Math.min(190, Math.max(105, Math.min(width * 0.32, height * 0.33)))
         : Math.min(250, Math.max(110, Math.min(width * 0.12, height * 0.33)));
-    const card = document.querySelectorAll<HTMLElement>('.photograph')[index];
-    const actualWidth = card?.offsetWidth || cardWidth;
-    const actualHeight = card?.offsetHeight || cardWidth * 1.4;
-    return Math.min(2.5, width * 0.9 / actualWidth, height * 0.82 / actualHeight);
   }
 
   private wrapIndex(index: number): number {

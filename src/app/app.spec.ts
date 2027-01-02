@@ -22,6 +22,9 @@ describe('App', () => {
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelectorAll('.photograph').length).toBe(10);
+    expect(page.querySelector('.identity')?.textContent?.trim()).toBe('JODY');
+    expect(page.querySelector('.photo-image img')).not.toBeNull();
+    expect(page.querySelector('.print-caption')).toBeNull();
     expect(page.querySelector('nav')).toBeNull();
     expect(page.querySelector('.gallery-intro')).toBeNull();
     expect(page.querySelector('.gallery-footer')).toBeNull();
@@ -221,17 +224,46 @@ describe('App', () => {
     fixture.detectChanges();
     expect(app.position()).toBe(0);
     expect(photos[3].style.getPropertyValue('--open-scale')).not.toBe('');
+    expect(photos[3].style.getPropertyValue('--open-x')).not.toBe('');
     page.querySelector<HTMLButtonElement>('.photo-backdrop')!.click();
     fixture.detectChanges();
     expect(app.position()).toBe(0);
     expect(photos[3].classList.contains('is-zoom')).toBe(true);
 
-    vi.advanceTimersByTime(550);
+    vi.advanceTimersByTime(700);
     fixture.detectChanges();
     expect(photos[3].classList.contains('is-zoom')).toBe(false);
     vi.advanceTimersByTime(1000);
     expect(app.position()).toBe(0);
     fixture.destroy();
+  });
+
+  it('centers the opened photo on mobile and aligns it right on desktop', () => {
+    const innerWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth')!;
+    const setViewportWidth = (width: number) =>
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+
+    try {
+      setViewportWidth(390);
+      const mobileFixture = TestBed.createComponent(App);
+      mobileFixture.detectChanges();
+      const mobileApp = mobileFixture.componentInstance as unknown as { openX: () => number };
+      (mobileFixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.photograph')!.click();
+      mobileFixture.detectChanges();
+      expect(mobileApp.openX()).toBe(0);
+      mobileFixture.destroy();
+
+      setViewportWidth(1024);
+      const desktopFixture = TestBed.createComponent(App);
+      desktopFixture.detectChanges();
+      const desktopApp = desktopFixture.componentInstance as unknown as { openX: () => number };
+      (desktopFixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.photograph')!.click();
+      desktopFixture.detectChanges();
+      expect(desktopApp.openX()).toBeGreaterThan(0);
+      desktopFixture.destroy();
+    } finally {
+      Object.defineProperty(window, 'innerWidth', innerWidth);
+    }
   });
 
   it('does not auto-advance', () => {
