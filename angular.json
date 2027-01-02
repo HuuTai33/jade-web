@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "jade-web": {
+    "jody-web": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -70,10 +70,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "jade-web:build:production"
+              "buildTarget": "jody-web:build:production"
             },
             "development": {
-              "buildTarget": "jade-web:build:development"
+              "buildTarget": "jody-web:build:development"
             }
           },
           "defaultConfiguration": "development"

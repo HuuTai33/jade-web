@@ -1,6 +1,6 @@
 <main class="gallery" [class.is-open]="opened()" [class.has-cursor]="cursorVisible()" aria-label="Galerie photographique">
   <div class="gallery-header">
-    <span class="identity">JADE</span>
+    <span class="identity">JODY</span>
   </div>
 
   <div class="gallery-stage" (wheel)="onWheel($event)" (pointerdown)="pointerDown($event)" (pointermove)="pointerMove($event)" (pointerup)="pointerUp($event)" (pointercancel)="pointerCancel()">
@@ -22,7 +22,7 @@
         [attr.aria-pressed]="activeIndex() === index"
         (click)="select(index)">
         <span class="print-image"><img [sizes]="opened() && zoomIndex() === index ? '90vw' : '(max-width: 700px) 52vw, 22vw'" [srcset]="photo.src + '-480.jpg 480w, ' + photo.src + '-960.jpg 960w'" [src]="photo.src + '-960.jpg'" [alt]="photo.alt" width="960" height="1200" decoding="async" [attr.fetchpriority]="index === activeIndex() ? 'high' : null" draggable="false"></span>
-        <span class="print-caption"><span>JADE / PHOTOGRAPHIE</span><span>{{ (index + 1).toString().padStart(2, '0') }}</span></span>
+        <span class="print-caption"><span>JODY / PHOTOGRAPHIE</span><span>{{ (index + 1).toString().padStart(2, '0') }}</span></span>
       </button>
     }
 

@@ -1,5 +1,5 @@
 {
-  "name": "jade-web",
+  "name": "jody-web",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:jade-web": "node dist/jade-web/server/server.mjs"
+    "serve:ssr:jody-web": "node dist/jody-web/server/server.mjs"
   },
   "private": true,
   "packageManager": "npm@10.8.2",
